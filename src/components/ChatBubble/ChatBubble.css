@@ -1,0 +1,148 @@
+.bubble-wrapper {
+    display: flex;
+    justify-content: flex-start;
+    padding: var(--space-xs) var(--space-lg);
+    animation: bubbleAppear 0.2s ease-out;
+}
+
+.bubble-wrapper.system {
+    justify-content: center;
+}
+
+/* Main Bubble */
+.bubble {
+    max-width: 65%;
+    min-width: 100px;
+    background: var(--bubble-incoming);
+    border-radius: var(--radius-lg);
+    padding: var(--space-sm) var(--space-md);
+    box-shadow: var(--shadow-sm);
+    position: relative;
+}
+
+/* Bubble tail effect */
+.bubble::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -8px;
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+/* Sender styles for different colors */
+.bubble-header {
+    margin-bottom: var(--space-xs);
+}
+
+.sender-name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    display: block;
+}
+
+/* Content */
+.bubble-content {
+    font-size: var(--text-base);
+    color: var(--text-primary);
+    line-height: 1.4;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+/* Footer */
+.bubble-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--space-xs);
+}
+
+.timestamp {
+    font-size: var(--text-xs);
+    color: var(--text-tertiary);
+}
+
+/* Links */
+.message-link {
+    color: var(--primary-600);
+    text-decoration: underline;
+    word-break: break-all;
+}
+
+[data-theme="dark"] .message-link {
+    color: var(--primary-400);
+}
+
+/* Search Highlight */
+.search-highlight {
+    background: rgba(255, 193, 7, 0.4);
+    padding: 0 2px;
+    border-radius: 2px;
+}
+
+[data-theme="dark"] .search-highlight {
+    background: rgba(255, 193, 7, 0.3);
+}
+
+/* Media Placeholder */
+.media-placeholder {
+    padding: var(--space-md);
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    text-align: center;
+}
+
+.media-icon {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+/* System Message */
+.system-bubble {
+    max-width: 80%;
+    background: var(--bubble-system);
+    border-radius: var(--radius-lg);
+    padding: var(--space-xs) var(--space-md);
+    text-align: center;
+}
+
+.system-bubble::before {
+    display: none;
+}
+
+.system-content {
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+/* Emoji-only messages */
+.bubble-content:only-child {
+    /* Check if content is mostly emojis */
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .bubble {
+        max-width: 85%;
+    }
+
+    .bubble-wrapper {
+        padding: var(--space-xs) var(--space-md);
+    }
+}
+
+/* Animation for new messages */
+@keyframes bubbleAppear {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
