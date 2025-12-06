@@ -23,11 +23,18 @@ export default function Landing() {
                 if (type === 'progress') {
                     actions.setProgress(percent);
                 } else if (type === 'complete') {
-                    actions.setMessages(messages);
-                    actions.setParticipants(participants);
-                    actions.setChatInfo(chatInfo);
-                    actions.setLoading(false);
-                    actions.setView('chat');
+                    // Show rendering state before saving (which might take a moment for large files)
+                    actions.setProgress(100);
+
+                    // Use timeout to allow UI to update with "Rendering..."
+                    setTimeout(() => {
+                        actions.setChatSession({
+                            messages,
+                            participants,
+                            chatInfo
+                        });
+                        actions.setLoading(false);
+                    }, 100);
                 } else if (type === 'error') {
                     actions.setError(message);
                 }
@@ -159,7 +166,9 @@ export default function Landing() {
                     {state.isLoading ? (
                         <div className="upload-loading">
                             <div className="loading-spinner"></div>
-                            <p className="loading-text">Processing your chat...</p>
+                            <p className="loading-text">
+                                {state.parseProgress === 100 ? 'Rendering chat...' : 'Processing your chat...'}
+                            </p>
                             <div className="progress-bar">
                                 <div
                                     className="progress-fill"

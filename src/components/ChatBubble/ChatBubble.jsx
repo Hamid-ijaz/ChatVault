@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Copy, Check } from 'lucide-react';
 import './ChatBubble.css';
 
 // Highlight search matches in text
@@ -21,7 +22,7 @@ function escapeRegex(string) {
     return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Format time
+// Format time for display (11:10 PM)
 function formatTime(timestamp) {
     if (!timestamp) return '';
     const date = new Date(timestamp);
@@ -32,8 +33,20 @@ function formatTime(timestamp) {
     });
 }
 
+// Format date for media file (YYYY-MM-DD-HH-mm-ss)
+function formatMediaDate(timestamp) {
+    if (!timestamp) return '';
+    const d = new Date(timestamp);
+    const pad = (n) => n.toString().padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
+}
+
 // Detect URLs in text
 function linkifyText(text) {
+    if (typeof text !== 'string') {
+        console.warn('linkifyText received non-string:', text);
+        return [text];
+    }
     const urlRegex = /(https?:\/\/[^\s]+)/g;
     const parts = text.split(urlRegex);
 
@@ -77,34 +90,89 @@ function detectMedia(content) {
     return null;
 }
 
+// Detect if content is only emojis
+function isOnlyEmojis(text) {
+    if (!text) return false;
+    // Remove whitespace
+    const clean = text.replace(/\s/g, '');
+    if (clean.length === 0) return false;
+
+    // Emoji regex (approximate but robust enough for common use)
+    const emojiRegex = /^(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)+$/u;
+    return emojiRegex.test(clean) && clean.length < 10; // Only scale if reasonable length
+}
+
 const ChatBubble = ({ message, searchQuery, isOutgoing = false }) => {
     const { isSystem, sender, content, timestamp, color } = message;
+    const [copied, setCopied] = useState(false);
 
     const media = useMemo(() => detectMedia(content), [content]);
+    const isBigEmoji = useMemo(() => !media && isOnlyEmojis(content), [content, media]);
+
+    const handleCopyDate = (e, dateStr) => {
+        e.stopPropagation(); // Prevent bubbling if necessary
+        navigator.clipboard.writeText(dateStr);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    };
 
     // Render content with highlights and links
     const renderedContent = useMemo(() => {
         if (media) {
+            const formattedDate = formatMediaDate(timestamp);
             return (
                 <div className="media-placeholder">
                     <span className="media-icon">{media.label}</span>
+                    <div className="media-date-container" style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: isOutgoing ? 'rgba(255,255,255,0.9)' : 'var(--text-secondary)' }}>
+                        <span className="media-date-code" style={{ fontFamily: 'monospace', background: 'rgba(0,0,0,0.1)', padding: '2px 6px', borderRadius: '4px' }}>
+                            {formattedDate}
+                        </span>
+                        <button
+                            onClick={(e) => handleCopyDate(e, formattedDate)}
+                            className="media-copy-btn"
+                            title="Copy formatted date"
+                            style={{
+                                background: 'transparent',
+                                border: 'none',
+                                cursor: 'pointer',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                color: 'inherit',
+                                opacity: 0.8
+                            }}
+                        >
+                            {copied ? <Check size={14} /> : <Copy size={14} />}
+                        </button>
+                    </div>
                 </div>
             );
         }
 
         // Split content by newlines and render
         const lines = content.split('\n');
-        return lines.map((line, index) => (
-            <React.Fragment key={index}>
-                {linkifyText(
-                    searchQuery
-                        ? highlightText(line, searchQuery)
-                        : line
-                )}
-                {index < lines.length - 1 && <br />}
-            </React.Fragment>
-        ));
-    }, [content, media, searchQuery]);
+        return lines.map((line, index) => {
+            // First linkify the text
+            const linkifiedParts = linkifyText(line);
+
+            // Then apply highlighting to string parts
+            const processedParts = linkifiedParts.map((part, i) => {
+                if (typeof part === 'string' && searchQuery && searchQuery.trim()) {
+                    // highlightText returns an array of elements
+                    return <React.Fragment key={i}>{highlightText(part, searchQuery)}</React.Fragment>;
+                }
+                // It's already an element (link) or no search query
+                return <React.Fragment key={i}>{part}</React.Fragment>;
+            });
+
+            return (
+                <React.Fragment key={index}>
+                    {processedParts}
+                    {index < lines.length - 1 && <br />}
+                </React.Fragment>
+            );
+        });
+    }, [content, media, searchQuery, timestamp, isOutgoing, copied]);
 
     // System message
     if (isSystem) {
@@ -133,7 +201,7 @@ const ChatBubble = ({ message, searchQuery, isOutgoing = false }) => {
                         </span>
                     </div>
                 )}
-                <div className="bubble-content">
+                <div className={`bubble-content ${isBigEmoji ? 'big-emoji' : ''}`}>
                     {renderedContent}
                 </div>
                 <div className="bubble-footer">

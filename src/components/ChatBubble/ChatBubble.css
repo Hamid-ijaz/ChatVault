@@ -25,6 +25,7 @@
     padding: var(--space-sm) var(--space-md);
     box-shadow: var(--shadow-sm);
     position: relative;
+    transition: all 0.2s ease;
 }
 
 .bubble-incoming {
@@ -76,6 +77,14 @@
     line-height: 1.4;
     word-wrap: break-word;
     white-space: pre-wrap;
+}
+
+/* Big Emojis */
+.bubble-content.big-emoji {
+    font-size: 3.5rem;
+    line-height: 1.1;
+    display: flex;
+    justify-content: center;
 }
 
 /* Footer */
@@ -152,6 +161,10 @@
 
     .bubble-wrapper {
         padding: var(--space-xs) var(--space-md);
+    }
+
+    .bubble-content.big-emoji {
+        font-size: 2.5rem;
     }
 }
 

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useReducer, useCallback } from 'react';
+import { saveChatSession, getChatSession, clearChatSession } from '../utils/indexedDB';
 
 // Initial State
 const initialState = {
@@ -14,6 +15,7 @@ const initialState = {
 
     // UI State
     isLoading: false,
+    isRestoring: true, // New state for initial load
     parseProgress: 0,
     error: null,
 
@@ -53,6 +55,8 @@ const ActionTypes = {
     SET_FILTERS: 'SET_FILTERS',
     UPDATE_SETTINGS: 'UPDATE_SETTINGS',
     RESET_CHAT: 'RESET_CHAT',
+    RESTORE_SESSION: 'RESTORE_SESSION',
+    SET_IS_RESTORING: 'SET_IS_RESTORING',
 };
 
 // Reducer
@@ -101,7 +105,22 @@ function chatReducer(state, action) {
                 ...initialState,
                 theme: state.theme,
                 settings: state.settings,
+                isRestoring: false, // Don't specific restore when resetting
             };
+
+        case ActionTypes.RESTORE_SESSION:
+            return {
+                ...state,
+                messages: action.payload.messages,
+                participants: action.payload.participants,
+                chatInfo: action.payload.chatInfo,
+                currentView: 'chat',
+                isLoading: false,
+                isRestoring: false,
+            };
+
+        case ActionTypes.SET_IS_RESTORING:
+            return { ...state, isRestoring: action.payload };
 
         default:
             return state;
@@ -115,10 +134,27 @@ const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
     const [state, dispatch] = useReducer(chatReducer, initialState);
 
-    // Initialize theme from localStorage
+    // Initialize theme and restore session
     React.useEffect(() => {
-        const savedTheme = localStorage.getItem('chatvault-theme') || 'light';
-        dispatch({ type: ActionTypes.SET_THEME, payload: savedTheme });
+        const init = async () => {
+            // Theme
+            const savedTheme = localStorage.getItem('chatvault-theme') || 'light';
+            dispatch({ type: ActionTypes.SET_THEME, payload: savedTheme });
+
+            // Restore Session
+            try {
+                const session = await getChatSession();
+                if (session && session.messages && session.messages.length > 0) {
+                    dispatch({ type: ActionTypes.RESTORE_SESSION, payload: session });
+                } else {
+                    dispatch({ type: ActionTypes.SET_IS_RESTORING, payload: false });
+                }
+            } catch (err) {
+                console.error('Failed to restore session:', err);
+                dispatch({ type: ActionTypes.SET_IS_RESTORING, payload: false });
+            }
+        };
+        init();
     }, []);
 
     // Action Creators
@@ -133,6 +169,31 @@ export function ChatProvider({ children }) {
 
         setError: useCallback((error) => {
             dispatch({ type: ActionTypes.SET_ERROR, payload: error });
+            // Save empty progress if failure
+            dispatch({ type: ActionTypes.SET_LOADING, payload: false });
+        }, []),
+
+        // Helper to set everything at once and save to DB
+        setChatSession: useCallback(async (data) => {
+            try {
+                await saveChatSession({
+                    messages: data.messages,
+                    participants: data.participants,
+                    chatInfo: data.chatInfo
+                });
+
+                dispatch({ type: ActionTypes.SET_MESSAGES, payload: data.messages });
+                dispatch({ type: ActionTypes.SET_PARTICIPANTS, payload: data.participants });
+                dispatch({ type: ActionTypes.SET_CHAT_INFO, payload: data.chatInfo });
+                dispatch({ type: ActionTypes.SET_VIEW, payload: 'chat' });
+            } catch (err) {
+                console.error('Failed to save session:', err);
+                // Still update state even if save fails
+                dispatch({ type: ActionTypes.SET_MESSAGES, payload: data.messages });
+                dispatch({ type: ActionTypes.SET_PARTICIPANTS, payload: data.participants });
+                dispatch({ type: ActionTypes.SET_CHAT_INFO, payload: data.chatInfo });
+                dispatch({ type: ActionTypes.SET_VIEW, payload: 'chat' });
+            }
         }, []),
 
         setMessages: useCallback((messages) => {
@@ -172,7 +233,8 @@ export function ChatProvider({ children }) {
             dispatch({ type: ActionTypes.UPDATE_SETTINGS, payload: settings });
         }, []),
 
-        resetChat: useCallback(() => {
+        resetChat: useCallback(async () => {
+            await clearChatSession();
             dispatch({ type: ActionTypes.RESET_CHAT });
         }, []),
     };

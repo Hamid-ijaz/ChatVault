@@ -176,7 +176,7 @@ function calculateAnalytics(messages, participants) {
     return analytics;
 }
 
-export default function Analytics({ onClose }) {
+export default function ChatAnalytics({ onClose }) {
     const { state } = useChat();
 
     const analytics = useMemo(() =>
@@ -357,7 +357,7 @@ export default function Analytics({ onClose }) {
                         </section>
                     )}
 
-                    {/* Top Words */}
+                    {/* Top Words - FIXED CRASH HERE */}
                     {analytics.topWords.length > 0 && (
                         <section className="words-section">
                             <h3><Award size={16} /> Most Used Words</h3>
@@ -367,8 +367,8 @@ export default function Analytics({ onClose }) {
                                         key={index}
                                         className="word-tag"
                                         style={{
-                                            fontSize: `${Math.max(12, Math.min(24, 12 + (count / analytics.topWords[0].count) * 12))}px`,
-                                            opacity: 0.5 + (count / analytics.topWords[0].count) * 0.5,
+                                            fontSize: `${Math.max(12, Math.min(24, 12 + (count / (analytics.topWords[0]?.count || 1)) * 12))}px`,
+                                            opacity: 0.5 + (count / (analytics.topWords[0]?.count || 1)) * 0.5,
                                         }}
                                     >
                                         {word}
