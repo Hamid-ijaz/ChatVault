@@ -18,6 +18,11 @@ export default function ChatView() {
     const [showSidebar, setShowSidebar] = useState(true);
     const [currentSearchIndex, setCurrentSearchIndex] = useState(0);
 
+    // Pagination for large chats - Progressive Infinite Scroll
+    const [messagesPerPage] = useState(50); // Reduced batch size for smoother loading
+    const [currentPage, setCurrentPage] = useState(1);
+    const observerTarget = useRef(null);
+
     // Filter messages based on active filters
     const filteredMessages = useMemo(() => {
         let messages = state.messages;
@@ -79,12 +84,44 @@ export default function ChatView() {
         return result;
     }, [filteredMessages]);
 
-    // Scroll to bottom on initial load
+    // Paginate messages for performance
+    const paginatedMessages = useMemo(() => {
+        const endIndex = currentPage * messagesPerPage;
+        return messagesWithDateSeparators.slice(0, endIndex);
+    }, [messagesWithDateSeparators, currentPage, messagesPerPage]);
+
+    const hasMoreMessages = paginatedMessages.length < messagesWithDateSeparators.length;
+    const totalMessages = messagesWithDateSeparators.length;
+
+    // Intersection Observer for Infinite Scroll
     useEffect(() => {
-        if (messagesEndRef.current) {
-            messagesEndRef.current.scrollIntoView({ behavior: 'auto' });
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries[0].isIntersecting && hasMoreMessages) {
+                    setCurrentPage(prev => prev + 1);
+                }
+            },
+            { threshold: 1.0 }
+        );
+
+        if (observerTarget.current) {
+            observer.observe(observerTarget.current);
         }
-    }, []);
+
+        return () => {
+            if (observerTarget.current) {
+                observer.unobserve(observerTarget.current);
+            }
+        };
+    }, [hasMoreMessages]);
+
+    // Scroll to bottom on initial load only (if filtered messages change drastically)
+    // For infinite scroll, we usually want to start at top, so disabling auto-scroll to bottom.
+    // useEffect(() => {
+    //     if (messagesEndRef.current) {
+    //         messagesEndRef.current.scrollIntoView({ behavior: 'auto' });
+    //     }
+    // }, []);
 
     // Handle back to landing
     const handleBack = () => {
@@ -251,7 +288,7 @@ export default function ChatView() {
                 {/* Chat Messages */}
                 <div className="chat-messages" ref={messagesContainerRef}>
                     <div className="message-list">
-                        {messagesWithDateSeparators.map((item, index) => {
+                        {paginatedMessages.map((item, index) => {
                             if (item.type === 'date-separator') {
                                 return (
                                     <div key={item.id} className="date-separator-wrapper">
@@ -272,6 +309,14 @@ export default function ChatView() {
                                 </div>
                             );
                         })}
+                        {/* Sentinel for Infinite Scroll */}
+                        <div ref={observerTarget} style={{ height: '20px', margin: '10px 0' }}>
+                            {hasMoreMessages && (
+                                <div style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                                    Loading more messages...
+                                </div>
+                            )}
+                        </div>
                         <div ref={messagesEndRef} />
                     </div>
                 </div>

@@ -77,7 +77,7 @@ function detectMedia(content) {
     return null;
 }
 
-export default function ChatBubble({ message, searchQuery, isOutgoing = false }) {
+const ChatBubble = ({ message, searchQuery, isOutgoing = false }) => {
     const { isSystem, sender, content, timestamp, color } = message;
 
     const media = useMemo(() => detectMedia(content), [content]);
@@ -142,4 +142,13 @@ export default function ChatBubble({ message, searchQuery, isOutgoing = false })
             </div>
         </div>
     );
-}
+};
+
+// Memoize to prevent unnecessary re-renders
+export default React.memo(ChatBubble, (prevProps, nextProps) => {
+    return (
+        prevProps.message.id === nextProps.message.id &&
+        prevProps.searchQuery === nextProps.searchQuery &&
+        prevProps.isOutgoing === nextProps.isOutgoing
+    );
+});
