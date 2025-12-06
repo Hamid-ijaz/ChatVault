@@ -12,6 +12,13 @@ const PATTERNS = {
     // Format: [DD/MM/YYYY, HH:MM:SS] Sender: Message (no AM/PM)
     bracketFormat24h: /^\[(\d{1,2}\/\d{1,2}\/\d{4}),\s*(\d{1,2}:\d{2}(?::\d{2})?)\]\s*([^:]+):\s*(.+)$/,
 
+    // System Message Formats (no sender/colon)
+    // Format: [DD/MM/YYYY, HH:MM:SS AM/PM] Message
+    bracketSystemFormat: /^\[(\d{1,2}\/\d{1,2}\/\d{4}),\s*(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?)\]\s*(.+)$/,
+
+    // Format: DD/MM/YYYY, HH:MM - Message
+    dashSystemFormat: /^(\d{1,2}\/\d{1,2}\/\d{4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM|am|pm))?)\s*-\s*(.+)$/,
+
     // System message patterns
     systemPatterns: [
         /Messages and calls are end-to-end encrypted/i,
@@ -139,12 +146,34 @@ function parseLine(line) {
         };
     }
 
+    // Try bracket system format (fallback)
+    match = line.match(PATTERNS.bracketSystemFormat);
+    if (match) {
+        return {
+            dateStr: match[1],
+            timeStr: match[2],
+            sender: 'System',
+            content: match[3].trim(),
+        };
+    }
+
+    // Try dash system format (fallback)
+    match = line.match(PATTERNS.dashSystemFormat);
+    if (match) {
+        return {
+            dateStr: match[1],
+            timeStr: match[2],
+            sender: 'System',
+            content: match[3].trim(),
+        };
+    }
+
     return null;
 }
 
 // Main parsing function
 function parseChat(content) {
-    const lines = content.split('\n');
+    const lines = content.split(/\r?\n/);
     const messages = [];
     const participantMap = new Map();
     let colorIndex = 0;
@@ -155,7 +184,7 @@ function parseChat(content) {
     let lastProgress = 0;
 
     for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
+        const line = lines[i].replace(/\r$/, '');
         processedLines++;
 
         // Send progress updates every 5%

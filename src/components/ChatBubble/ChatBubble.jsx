@@ -77,7 +77,7 @@ function detectMedia(content) {
     return null;
 }
 
-export default function ChatBubble({ message, searchQuery }) {
+export default function ChatBubble({ message, searchQuery, isOutgoing = false }) {
     const { isSystem, sender, content, timestamp, color } = message;
 
     const media = useMemo(() => detectMedia(content), [content]);
@@ -118,19 +118,21 @@ export default function ChatBubble({ message, searchQuery }) {
     }
 
     return (
-        <div className="bubble-wrapper">
+        <div className={`bubble-wrapper ${isOutgoing ? 'outgoing' : 'incoming'}`}>
             <div
-                className="bubble"
+                className={`bubble ${isOutgoing ? 'bubble-outgoing' : 'bubble-incoming'}`}
                 style={{ '--sender-color': color }}
             >
-                <div className="bubble-header">
-                    <span
-                        className="sender-name"
-                        style={{ color: color }}
-                    >
-                        {sender}
-                    </span>
-                </div>
+                {!isOutgoing && (
+                    <div className="bubble-header">
+                        <span
+                            className="sender-name"
+                            style={{ color: color }}
+                        >
+                            {sender}
+                        </span>
+                    </div>
+                )}
                 <div className="bubble-content">
                     {renderedContent}
                 </div>

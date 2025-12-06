@@ -5,8 +5,8 @@ import {
 } from 'lucide-react';
 import { useChat } from '../../context/ChatContext';
 import ChatBubble from '../ChatBubble/ChatBubble';
-import SearchBar from '../Search/SearchBar';
-import Analytics from '../Analytics/Analytics';
+// import SearchBar from '../Search/SearchBar';
+// import Analytics from '../Analytics/Analytics';
 import './ChatView.css';
 
 export default function ChatView() {
@@ -208,7 +208,7 @@ export default function ChatView() {
             </header>
 
             {/* Search Bar */}
-            {showSearch && (
+            {/* {showSearch && (
                 <SearchBar
                     onClose={() => setShowSearch(false)}
                     onNavigate={jumpToSearchResult}
@@ -217,7 +217,7 @@ export default function ChatView() {
                         m.content?.toLowerCase().includes(state.searchQuery.toLowerCase())
                     ).length}
                 />
-            )}
+            )} */}
 
             {/* Active Filters Bar */}
             {hasActiveFilters && (
@@ -267,6 +267,7 @@ export default function ChatView() {
                                     <ChatBubble
                                         message={item}
                                         searchQuery={state.searchQuery}
+                                        isOutgoing={state.participants.length > 0 && item.sender !== state.participants[0].name}
                                     />
                                 </div>
                             );
@@ -276,93 +277,95 @@ export default function ChatView() {
                 </div>
 
                 {/* Sidebar */}
-                {showSidebar && (
-                    <aside className="chat-sidebar">
-                        <div className="sidebar-section">
-                            <h3 className="sidebar-title">
-                                <Users size={16} /> Participants
-                            </h3>
-                            <div className="participant-list">
-                                {state.participants.map((participant) => (
-                                    <button
-                                        key={participant.name}
-                                        className={`participant-item ${state.activeFilters.participants.includes(participant.name) ? 'active' : ''
-                                            }`}
-                                        onClick={() => toggleParticipantFilter(participant.name)}
-                                    >
-                                        <div
-                                            className="participant-avatar"
-                                            style={{ backgroundColor: participant.color }}
+                {
+                    showSidebar && (
+                        <aside className="chat-sidebar">
+                            <div className="sidebar-section">
+                                <h3 className="sidebar-title">
+                                    <Users size={16} /> Participants
+                                </h3>
+                                <div className="participant-list">
+                                    {state.participants.map((participant) => (
+                                        <button
+                                            key={participant.name}
+                                            className={`participant-item ${state.activeFilters.participants.includes(participant.name) ? 'active' : ''
+                                                }`}
+                                            onClick={() => toggleParticipantFilter(participant.name)}
                                         >
-                                            {participant.name.charAt(0).toUpperCase()}
-                                        </div>
-                                        <div className="participant-info">
-                                            <span className="participant-name">{participant.name}</span>
-                                            <span className="participant-count">
-                                                {participant.messageCount.toLocaleString()} messages
-                                            </span>
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="sidebar-section">
-                            <h3 className="sidebar-title">
-                                <Calendar size={16} /> Date Range
-                            </h3>
-                            <div className="date-filter">
-                                <input
-                                    type="date"
-                                    placeholder="Start date"
-                                    value={state.activeFilters.dateRange.start || ''}
-                                    onChange={(e) => actions.setFilters({
-                                        dateRange: { ...state.activeFilters.dateRange, start: e.target.value }
-                                    })}
-                                />
-                                <span>to</span>
-                                <input
-                                    type="date"
-                                    placeholder="End date"
-                                    value={state.activeFilters.dateRange.end || ''}
-                                    onChange={(e) => actions.setFilters({
-                                        dateRange: { ...state.activeFilters.dateRange, end: e.target.value }
-                                    })}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="sidebar-section">
-                            <h3 className="sidebar-title">
-                                <MessageCircle size={16} /> Quick Stats
-                            </h3>
-                            <div className="quick-stats">
-                                <div className="stat-item">
-                                    <span className="stat-value">{state.chatInfo.totalMessages.toLocaleString()}</span>
-                                    <span className="stat-label">Total Messages</span>
+                                            <div
+                                                className="participant-avatar"
+                                                style={{ backgroundColor: participant.color }}
+                                            >
+                                                {participant.name.charAt(0).toUpperCase()}
+                                            </div>
+                                            <div className="participant-info">
+                                                <span className="participant-name">{participant.name}</span>
+                                                <span className="participant-count">
+                                                    {participant.messageCount.toLocaleString()} messages
+                                                </span>
+                                            </div>
+                                        </button>
+                                    ))}
                                 </div>
-                                <div className="stat-item">
-                                    <span className="stat-value">{state.participants.length}</span>
-                                    <span className="stat-label">Participants</span>
+                            </div>
+
+                            <div className="sidebar-section">
+                                <h3 className="sidebar-title">
+                                    <Calendar size={16} /> Date Range
+                                </h3>
+                                <div className="date-filter">
+                                    <input
+                                        type="date"
+                                        placeholder="Start date"
+                                        value={state.activeFilters.dateRange.start || ''}
+                                        onChange={(e) => actions.setFilters({
+                                            dateRange: { ...state.activeFilters.dateRange, start: e.target.value }
+                                        })}
+                                    />
+                                    <span>to</span>
+                                    <input
+                                        type="date"
+                                        placeholder="End date"
+                                        value={state.activeFilters.dateRange.end || ''}
+                                        onChange={(e) => actions.setFilters({
+                                            dateRange: { ...state.activeFilters.dateRange, end: e.target.value }
+                                        })}
+                                    />
                                 </div>
-                                {state.chatInfo.startDate && (
+                            </div>
+
+                            <div className="sidebar-section">
+                                <h3 className="sidebar-title">
+                                    <MessageCircle size={16} /> Quick Stats
+                                </h3>
+                                <div className="quick-stats">
                                     <div className="stat-item">
-                                        <span className="stat-value">
-                                            {new Date(state.chatInfo.startDate).toLocaleDateString()}
-                                        </span>
-                                        <span className="stat-label">First Message</span>
+                                        <span className="stat-value">{state.chatInfo.totalMessages.toLocaleString()}</span>
+                                        <span className="stat-label">Total Messages</span>
                                     </div>
-                                )}
+                                    <div className="stat-item">
+                                        <span className="stat-value">{state.participants.length}</span>
+                                        <span className="stat-label">Participants</span>
+                                    </div>
+                                    {state.chatInfo.startDate && (
+                                        <div className="stat-item">
+                                            <span className="stat-value">
+                                                {new Date(state.chatInfo.startDate).toLocaleDateString()}
+                                            </span>
+                                            <span className="stat-label">First Message</span>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    </aside>
-                )}
+                        </aside>
+                    )
+                }
             </div>
 
             {/* Analytics Modal */}
-            {showAnalytics && (
+            {/* {showAnalytics && (
                 <Analytics onClose={() => setShowAnalytics(false)} />
-            )}
+            )} */}
         </div>
     );
 }

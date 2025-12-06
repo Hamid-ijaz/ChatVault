@@ -5,6 +5,14 @@
     animation: bubbleAppear 0.2s ease-out;
 }
 
+.bubble-wrapper.incoming {
+    justify-content: flex-start;
+}
+
+.bubble-wrapper.outgoing {
+    justify-content: flex-end;
+}
+
 .bubble-wrapper.system {
     justify-content: center;
 }
@@ -13,15 +21,22 @@
 .bubble {
     max-width: 65%;
     min-width: 100px;
-    background: var(--bubble-incoming);
     border-radius: var(--radius-lg);
     padding: var(--space-sm) var(--space-md);
     box-shadow: var(--shadow-sm);
     position: relative;
 }
 
+.bubble-incoming {
+    background: var(--bubble-incoming);
+}
+
+.bubble-outgoing {
+    background: var(--bubble-outgoing);
+}
+
 /* Bubble tail effect */
-.bubble::before {
+.bubble-incoming::before {
     content: '';
     position: absolute;
     top: 0;
@@ -30,6 +45,17 @@
     height: 12px;
     background: inherit;
     clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+.bubble-outgoing::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -8px;
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
 /* Sender styles for different colors */
@@ -116,11 +142,6 @@
     font-size: var(--text-xs);
     color: var(--text-secondary);
     font-style: italic;
-}
-
-/* Emoji-only messages */
-.bubble-content:only-child {
-    /* Check if content is mostly emojis */
 }
 
 /* Responsive */
